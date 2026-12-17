@@ -154,17 +154,17 @@
         loginButton.hidden = true;
         logoutButton.hidden = false;
 
-      } catch (error) {
+     } catch (error) {
 
-        sessionToken = null;
+  sessionToken = null;
 
-        setStatus(
-          "Authentication failed.\n" +
-          "Please close and reopen the Mini App."
-        );
+  setStatus(
+    "Authentication failed.\n\n" +
+    "Technical detail: " + error.message
+  );
 
-        loginButton.disabled = false;
-      }
+  loginButton.disabled = false;
+}
     }
 
     async function logout() {
