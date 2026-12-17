@@ -4,87 +4,199 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ministry Hub Connection Test</title>
+  <title>Ministry Hub</title>
+
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
   <style>
     body {
+      margin: 0;
+      padding: 24px;
       font-family: Arial, sans-serif;
       background: #f4f5f7;
-      padding: 24px;
       color: #202124;
     }
+
     .container {
       max-width: 480px;
-      margin: 40px auto;
-      padding: 24px;
+      margin: 50px auto;
+      padding: 28px;
       background: white;
       border-radius: 16px;
+      text-align: center;
     }
+
+    #status {
+      margin-top: 24px;
+      padding: 16px;
+      background: #f1f3f4;
+      border-radius: 10px;
+      line-height: 1.6;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+
     button {
       width: 100%;
-      padding: 15px;
+      padding: 14px;
+      margin-top: 16px;
+      border: none;
+      border-radius: 9px;
       background: #1769aa;
       color: white;
-      border: none;
-      border-radius: 8px;
       font-size: 16px;
-      margin-top: 16px;
+      cursor: pointer;
     }
-    #status {
-      margin-top: 20px;
-      padding: 14px;
-      background: #f1f3f4;
-      border-radius: 8px;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
+
+    button:disabled {
+      opacity: 0.5;
     }
   </style>
 </head>
-<body>
-  <main class="container">
-    <h2>Ministry Hub</h2>
-    <p>Backend connection test</p>
 
-    <button onclick="testBackend()">
-      Test Google Backend
+<body>
+
+  <main class="container">
+    <h1>Ministry Hub</h1>
+    <p>Secure Ministry Workspace</p>
+
+    <div id="status">Checking Telegram connection...</div>
+
+    <button id="loginButton" onclick="login()" disabled>
+      Authenticate with Telegram
     </button>
 
-    <div id="status">Ready to test.</div>
+    <button id="logoutButton" onclick="logout()" hidden>
+      Logout
+    </button>
   </main>
 
   <script>
-    const BACKEND_URL = "https://script.google.com/macros/s/AKfycbz9uBJfUCO1AqXXgPfHqoL-bq2K61w7_zBUq3jaMkXRgj0ES0nbV0mdHrr4I7id5CHU/exec";
 
-    async function testBackend() {
-      const status = document.getElementById("status");
-      status.textContent = "Testing connection...";
+    // Replace this with your existing Apps Script /exec URL.
+    const BACKEND_URL = "YOUR_APPS_SCRIPT_EXEC_URL";
+
+    const telegram = window.Telegram?.WebApp;
+
+    // Session exists only in this page's memory.
+    let sessionToken = null;
+
+    const statusBox = document.getElementById("status");
+    const loginButton = document.getElementById("loginButton");
+    const logoutButton = document.getElementById("logoutButton");
+
+    function setStatus(message) {
+      statusBox.textContent = message;
+    }
+
+    function initialise() {
+
+      if (!telegram) {
+        setStatus("Telegram SDK unavailable.\nPlease launch through Telegram.");
+        return;
+      }
+
+      telegram.ready();
+
+      if (!telegram.initData) {
+        setStatus("Telegram authentication data missing.\nPlease launch through your Telegram Main Mini App.");
+        return;
+      }
+
+      setStatus("Telegram connection detected.\nAuthentication data present.\nReady to authenticate.");
+
+      loginButton.disabled = false;
+    }
+
+    async function apiRequest(payload) {
+
+      const response = await fetch(BACKEND_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error("Request unsuccessful.");
+      }
+
+      return result;
+    }
+
+    async function login() {
+
+      loginButton.disabled = true;
+      setStatus("Verifying Telegram identity...");
 
       try {
-        const response = await fetch(BACKEND_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "text/plain;charset=utf-8"
-          },
-          body: JSON.stringify({
-            action: "health"
-          })
+
+        const result = await apiRequest({
+          action: "login",
+          initData: telegram.initData
         });
 
-        const result = await response.text();
+        if (!result.sessionToken) {
+          throw new Error("Session was not issued.");
+        }
 
-        status.textContent =
-          "HTTP Status: " + response.status +
-          "\n\nBackend response:\n" + result;
+        sessionToken = result.sessionToken;
+
+        setStatus(
+          "Authentication successful.\n" +
+          "Role: " + result.role + "\n" +
+          "Session expires in " + result.expiresIn + " seconds."
+        );
+
+        loginButton.hidden = true;
+        logoutButton.hidden = false;
 
       } catch (error) {
-        status.textContent =
-          "Connection failed.\n\n" +
-          error.name + ": " + error.message;
+
+        sessionToken = null;
+
+        setStatus(
+          "Authentication failed.\n" +
+          "Please close and reopen the Mini App."
+        );
+
+        loginButton.disabled = false;
       }
     }
 
-    const tg = window.Telegram?.WebApp;
-    if (tg) tg.ready();
+    async function logout() {
+
+      const token = sessionToken;
+
+      sessionToken = null;
+      logoutButton.hidden = true;
+      loginButton.hidden = false;
+      loginButton.disabled = true;
+
+      try {
+
+        await apiRequest({
+          action: "logout",
+          sessionToken: token
+        });
+
+        setStatus("You have logged out successfully.");
+
+      } catch (error) {
+
+        setStatus(
+          "Logout request could not be confirmed.\n" +
+          "Please close the Mini App."
+        );
+      }
+    }
+
+    initialise();
+
   </script>
+
 </body>
 </html>
