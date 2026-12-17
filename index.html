@@ -1,1 +1,78 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ministry Hub</title>
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: Arial, sans-serif;
+      background: #f4f5f7;
+      color: #202124;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 50px auto;
+      padding: 28px;
+      background: white;
+      border-radius: 16px;
+      text-align: center;
+    }
+
+    #status {
+      margin-top: 24px;
+      padding: 16px;
+      background: #f1f3f4;
+      border-radius: 10px;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <h1>Ministry Hub</h1>
+    <p>Secure Ministry Workspace</p>
+    <div id="status">Checking Telegram connection...</div>
+  </main>
+
+  <script>
+    const telegram = window.Telegram?.WebApp;
+
+    function initialise() {
+      const status = document.getElementById("status");
+
+      if (!telegram) {
+        status.textContent = "Telegram SDK unavailable.";
+        return;
+      }
+
+      telegram.ready();
+
+      const initData = telegram.initData || "";
+
+      if (!initData) {
+        status.textContent =
+          "No Telegram authentication data found.\n" +
+          "Please launch through Telegram.";
+        return;
+      }
+
+      status.textContent =
+        "Telegram connection detected.\n" +
+        "Authentication data present.\n" +
+        "Waiting for secure server verification.";
+    }
+
+    initialise();
+  </script>
+</body>
+</html>
