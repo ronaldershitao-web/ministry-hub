@@ -66,6 +66,10 @@
       Authenticate with Telegram
     </button>
 
+    <button id="requestAccessButton" onclick="requestAccess()" disabled>
+  Request Access
+</button>
+
     <button id="logoutButton" onclick="logout()" hidden>
       Logout
     </button>
@@ -87,6 +91,8 @@
     const statusBox = document.getElementById("status");
     const loginButton = document.getElementById("loginButton");
     const logoutButton = document.getElementById("logoutButton");
+    const requestAccessButton =
+  document.getElementById("requestAccessButton");
 
     function setStatus(message) {
       statusBox.textContent = message;
@@ -120,6 +126,7 @@
       );
 
       loginButton.disabled = false;
+requestAccessButton.disabled = false;
     }
 
     async function apiRequest(payload) {
@@ -136,14 +143,17 @@
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        const error = new Error(
-          result.error || "Request unsuccessful."
-        );
+  const error = new Error(
+    result.message ||
+    result.error ||
+    "Request unsuccessful."
+  );
 
-        error.backendRejected = response.ok && !result.success;
+  error.backendRejected = response.ok && !result.success;
+  error.backendStatus = result.status || null;
 
-        throw error;
-      }
+  throw error;
+}
 
       return result;
     }
@@ -231,6 +241,82 @@
       }
     }
 
+async function requestAccess() {
+
+  if (!telegramReady || !telegram?.initData) {
+    setStatus("Telegram authentication data is unavailable.");
+    return;
+  }
+
+  requestAccessButton.disabled = true;
+  loginButton.disabled = true;
+
+  setStatus("Verifying Telegram identity and submitting request...");
+
+  try {
+
+    const result = await apiRequest({
+      action: "request_access",
+      initData: telegram.initData
+    });
+
+    if (result.status === "PENDING") {
+
+      setStatus(
+        "Access request submitted successfully.\n\n" +
+        "Your request is awaiting administrator approval."
+      );
+
+    } else if (result.status === "ALREADY_ACTIVE") {
+
+      setStatus(
+        "Your account is already active.\n\n" +
+        "Please authenticate with Telegram."
+      );
+
+      requestAccessButton.hidden = true;
+      loginButton.disabled = false;
+
+    } else {
+
+      setStatus(
+        result.message || "Request processed."
+      );
+    }
+
+  } catch (error) {
+
+    const status = error.backendStatus;
+
+    if (status === "MANUAL_REVIEW") {
+
+      setStatus(
+        "Your request requires administrator review.\n\n" +
+        error.message
+      );
+
+    } else if (status === "ACCOUNT_REVIEW_REQUIRED") {
+
+      setStatus(
+        "Your existing account requires administrator review.\n\n" +
+        error.message
+      );
+
+    } else {
+
+      setStatus(
+        "Unable to submit your access request.\n\n" +
+        error.message
+      );
+    }
+
+  } finally {
+
+    requestAccessButton.disabled = false;
+    loginButton.disabled = false;
+  }
+}
+    
     async function verifySession() {
 
       if (!sessionToken || verificationInProgress) {
