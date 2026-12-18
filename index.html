@@ -73,13 +73,16 @@
 
   <script>
 
-    // Replace this with your existing Apps Script /exec URL.
-    const BACKEND_URL = "https://script.google.com/macros/s/AKfycbz9uBJfUCO1AqXXgPfHqoL-bq2K61w7_zBUq3jaMkXRgj0ES0nbV0mdHrr4I7id5CHU/exec";
+    const BACKEND_URL =
+      "https://script.google.com/macros/s/AKfycbz9uBJfUCO1AqXXgPfHqoL-bq2K61w7_zBUq3jaMkXRgj0ES0nbV0mdHrr4I7id5CHU/exec";
 
     const telegram = window.Telegram?.WebApp;
 
-    // Session exists only in this page's memory.
     let sessionToken = null;
+    let sessionExpiryTime = null;
+    let expiryTimer = null;
+    let verificationInProgress = false;
+    let telegramReady = false;
 
     const statusBox = document.getElementById("status");
     const loginButton = document.getElementById("loginButton");
@@ -92,18 +95,29 @@
     function initialise() {
 
       if (!telegram) {
-        setStatus("Telegram SDK unavailable.\nPlease launch through Telegram.");
+        setStatus(
+          "Telegram SDK unavailable.\nPlease launch through Telegram."
+        );
         return;
       }
 
       telegram.ready();
 
       if (!telegram.initData) {
-        setStatus("Telegram authentication data missing.\nPlease launch through your Telegram Main Mini App.");
+        setStatus(
+          "Telegram authentication data missing.\n" +
+          "Please launch through your Telegram Main Mini App."
+        );
         return;
       }
 
-      setStatus("Telegram connection detected.\nAuthentication data present.\nReady to authenticate.");
+      telegramReady = true;
+
+      setStatus(
+        "Telegram connection detected.\n" +
+        "Authentication data present.\n" +
+        "Ready to authenticate."
+      );
 
       loginButton.disabled = false;
     }
@@ -115,16 +129,59 @@
         headers: {
           "Content-Type": "text/plain;charset=utf-8"
         },
+        cache: "no-store",
         body: JSON.stringify(payload)
       });
 
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error("Request unsuccessful.");
+        const error = new Error(
+          result.error || "Request unsuccessful."
+        );
+
+        error.backendRejected = response.ok && !result.success;
+
+        throw error;
       }
 
       return result;
+    }
+
+    function clearLocalSession() {
+
+      sessionToken = null;
+      sessionExpiryTime = null;
+      verificationInProgress = false;
+
+      if (expiryTimer) {
+        clearTimeout(expiryTimer);
+        expiryTimer = null;
+      }
+
+      logoutButton.hidden = true;
+      loginButton.hidden = false;
+      loginButton.disabled = !telegramReady;
+    }
+
+    function scheduleExpiryVerification() {
+
+      if (!sessionToken || !sessionExpiryTime) {
+        return;
+      }
+
+      if (expiryTimer) {
+        clearTimeout(expiryTimer);
+      }
+
+      const delay = Math.max(
+        0,
+        sessionExpiryTime - Date.now() + 1000
+      );
+
+      expiryTimer = setTimeout(() => {
+        verifySession();
+      }, delay);
     }
 
     async function login() {
@@ -139,11 +196,18 @@
           initData: telegram.initData
         });
 
-        if (!result.sessionToken) {
-          throw new Error("Session was not issued.");
+        if (
+          !result.sessionToken ||
+          !Number.isFinite(Number(result.expiresIn)) ||
+          Number(result.expiresIn) <= 0
+        ) {
+          throw new Error("Invalid session response.");
         }
 
         sessionToken = result.sessionToken;
+
+        sessionExpiryTime =
+          Date.now() + Number(result.expiresIn) * 1000;
 
         setStatus(
           "Authentication successful.\n" +
@@ -154,45 +218,148 @@
         loginButton.hidden = true;
         logoutButton.hidden = false;
 
-     } catch (error) {
+        scheduleExpiryVerification();
 
-  sessionToken = null;
+      } catch (error) {
 
-  setStatus(
-    "Authentication failed.\n\n" +
-    "Technical detail: " + error.message
-  );
+        clearLocalSession();
 
-  loginButton.disabled = false;
-}
+        setStatus(
+          "Authentication failed.\n\n" +
+          "Technical detail: " + error.message
+        );
+      }
+    }
+
+    async function verifySession() {
+
+      if (!sessionToken || verificationInProgress) {
+        return;
+      }
+
+      verificationInProgress = true;
+
+      const tokenBeingVerified = sessionToken;
+
+      try {
+
+        await apiRequest({
+          action: "verify",
+          sessionToken: tokenBeingVerified
+        });
+
+        if (sessionToken !== tokenBeingVerified) {
+          return;
+        }
+
+        const remaining = Math.max(
+          0,
+          Math.ceil((sessionExpiryTime - Date.now()) / 1000)
+        );
+
+        if (remaining > 0) {
+
+          setStatus(
+            "Authenticated.\n" +
+            "Session verified.\n" +
+            "Expires in " + remaining + " seconds."
+          );
+
+          scheduleExpiryVerification();
+
+        } else {
+
+          // Backend accepted the session after the expected
+          // local expiry. Retry verification shortly.
+          setStatus(
+            "Session expiry reached.\n" +
+            "Checking with the server again..."
+          );
+
+          expiryTimer = setTimeout(() => {
+            verifySession();
+          }, 2000);
+        }
+
+      } catch (error) {
+
+        if (sessionToken !== tokenBeingVerified) {
+          return;
+        }
+
+        if (error.backendRejected) {
+
+          clearLocalSession();
+
+          setStatus(
+            "Your session has expired or is no longer valid.\n\n" +
+            "Please authenticate again."
+          );
+
+        } else {
+
+          setStatus(
+            "Unable to verify your session due to a connection issue.\n" +
+            "Your session has not been cleared.\n" +
+            "Retrying shortly..."
+          );
+
+          expiryTimer = setTimeout(() => {
+            verifySession();
+          }, 10000);
+        }
+
+      } finally {
+
+        verificationInProgress = false;
+      }
     }
 
     async function logout() {
 
       const token = sessionToken;
 
-      sessionToken = null;
-      logoutButton.hidden = true;
-      loginButton.hidden = false;
-      loginButton.disabled = true;
+      clearLocalSession();
+
+      setStatus("Logging out...");
 
       try {
 
-        await apiRequest({
-          action: "logout",
-          sessionToken: token
-        });
+        if (token) {
+          await apiRequest({
+            action: "logout",
+            sessionToken: token
+          });
+        }
 
         setStatus("You have logged out successfully.");
 
       } catch (error) {
 
         setStatus(
-          "Logout request could not be confirmed.\n" +
-          "Please close the Mini App."
+          "Local session cleared.\n" +
+          "Server logout could not be confirmed."
         );
       }
     }
+
+    // Check the server whenever the Mini App becomes visible again.
+    document.addEventListener("visibilitychange", () => {
+
+      if (
+        document.visibilityState === "visible" &&
+        sessionToken
+      ) {
+        verifySession();
+      }
+    });
+
+    window.addEventListener("focus", () => {
+
+      if (sessionToken) {
+        verifySession();
+      }
+    });
 
     initialise();
 
