@@ -178,6 +178,8 @@
     let telegramReady = false;
 
     const statusBox = document.getElementById("status");
+    const homePage = document.getElementById("homePage");
+const loginPage = document.querySelector(".container");
     const loginButton = document.getElementById("loginButton");
     const logoutButton = document.getElementById("logoutButton");
     const requestAccessButton =
@@ -283,6 +285,97 @@ requestAccessButton.disabled = false;
       }, delay);
     }
 
+    
+function renderHomePage(data) {
+
+  if (
+    !data ||
+    data.authenticated !== true ||
+    !data.profile ||
+    !Array.isArray(data.permissions)
+  ) {
+    throw new Error("Invalid Home Page response.");
+  }
+
+  const profile = data.profile;
+  const permissions = data.permissions;
+
+  document.getElementById("profileName").textContent =
+    profile.displayName || "Ministry Hub User";
+
+  document.getElementById("profileRole").textContent =
+    "System Role: " + (profile.role || "Not assigned");
+
+  document.getElementById("profileUserId").textContent =
+    "User ID: " + (profile.userId || "Unavailable");
+
+  const isOwner = permissions.includes("*");
+
+  document.getElementById("profilePermissionCount").textContent =
+    isOwner
+      ? "System permissions: Owner authority"
+      : "Effective permissions: " + permissions.length;
+
+  const grid = document.getElementById("moduleGrid");
+  grid.replaceChildren();
+
+  function addModule(title, description) {
+
+    const card = document.createElement("div");
+    card.className = "module-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = title;
+
+    const detail = document.createElement("p");
+    detail.textContent = description;
+
+    card.appendChild(heading);
+    card.appendChild(detail);
+
+    grid.appendChild(card);
+  }
+
+  function hasPermission(permission) {
+    return isOwner || permissions.includes(permission);
+  }
+
+  if (hasPermission("org.assignments.view")) {
+    addModule(
+      "Assignment Governance",
+      "View organisational assignments, roles and responsibilities."
+    );
+  }
+
+  if (grid.children.length === 0) {
+
+    const empty = document.createElement("p");
+
+    empty.textContent =
+      "Your account is authenticated, but no workspace modules " +
+      "are currently available to your account.";
+
+    grid.appendChild(empty);
+  }
+
+  loginPage.classList.add("hidden");
+  homePage.classList.remove("hidden");
+}
+
+
+async function loadHomePage() {
+
+  setStatus("Loading your ministry workspace...");
+
+  const result = await apiRequest({
+    action: "home",
+    sessionToken: sessionToken
+  });
+
+  renderHomePage(result);
+}
+
+
     async function login() {
 
       loginButton.disabled = true;
@@ -308,14 +401,10 @@ requestAccessButton.disabled = false;
         sessionExpiryTime =
           Date.now() + Number(result.expiresIn) * 1000;
 
-        setStatus(
-          "Authentication successful.\n" +
-          "Role: " + result.role + "\n" +
-          "Session expires in " + result.expiresIn + " seconds."
-        );
-
-        loginButton.hidden = true;
+                loginButton.hidden = true;
         logoutButton.hidden = false;
+
+        await loadHomePage();
 
         scheduleExpiryVerification();
 
