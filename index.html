@@ -51,6 +51,69 @@
     button:disabled {
       opacity: 0.5;
     }
+
+    
+    .home-container {
+      max-width: 600px;
+      margin: 30px auto;
+      padding: 24px;
+      background: white;
+      border-radius: 16px;
+    }
+
+    .profile-card {
+      padding: 18px;
+      background: #f1f3f4;
+      border-radius: 12px;
+      margin: 20px 0;
+      text-align: left;
+    }
+
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .module-card {
+      padding: 18px;
+      background: #f8f9fa;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      text-align: left;
+    }
+
+    .module-card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+
+    .module-card p {
+      margin: 0;
+      color: #5f6368;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .module-card.disabled {
+      opacity: 0.55;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 14px;
+      }
+
+      .module-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
   </style>
 </head>
 
@@ -74,6 +137,32 @@
       Logout
     </button>
   </main>
+
+  
+  <main id="homePage" class="home-container hidden">
+
+    <h1>Ministry Hub</h1>
+    <p>Secure Ministry Workspace</p>
+
+    <div class="profile-card">
+      <h3 id="profileName">Loading...</h3>
+      <p id="profileRole"></p>
+      <p id="profileUserId"></p>
+      <p id="profilePermissionCount"></p>
+    </div>
+
+    <h2>Your Workspace</h2>
+
+    <div id="moduleGrid" class="module-grid">
+
+    </div>
+
+    <button id="homeLogoutButton" onclick="logout()">
+      Logout
+    </button>
+
+  </main>
+
 
   <script>
 
