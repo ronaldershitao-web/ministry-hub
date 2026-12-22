@@ -263,6 +263,8 @@ requestAccessButton.disabled = false;
       logoutButton.hidden = true;
       loginButton.hidden = false;
       loginButton.disabled = !telegramReady;
+            homePage.classList.add("hidden");
+      loginPage.classList.remove("hidden");
     }
 
     function scheduleExpiryVerification() {
