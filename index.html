@@ -114,6 +114,16 @@
       }
     }
 
+    select {
+  width: 100%;
+  padding: 14px;
+  margin-top: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  background: white;
+  font-size: 15px;
+}
+
   </style>
 </head>
 
@@ -129,9 +139,27 @@
       Authenticate with Telegram
     </button>
 
-    <button id="requestAccessButton" onclick="requestAccess()" disabled>
-  Request Access
-</button>
+   <div id="accessRequestSection" class="hidden">
+
+  <h3>Request Ministry Hub Access</h3>
+
+  <p>Please indicate your relationship with the church.</p>
+
+  <select id="declaredRelationship">
+    <option value="">Select your relationship</option>
+    <option value="EXISTING_MEMBER">Existing church member</option>
+    <option value="VISITOR">Visitor / exploring the church</option>
+    <option value="UNSURE">Unsure / need assistance</option>
+    <option value="OTHER">Other</option>
+  </select>
+
+  <button id="requestAccessButton"
+          onclick="requestAccess()"
+          disabled>
+    Submit Access Request
+  </button>
+
+</div>
 
     <button id="logoutButton" onclick="logout()" hidden>
       Logout
@@ -217,6 +245,11 @@ const loginPage = document.querySelector(".container");
       );
 
       loginButton.disabled = false;
+
+document
+  .getElementById("accessRequestSection")
+  .classList.remove("hidden");
+
 requestAccessButton.disabled = false;
     }
 
@@ -428,6 +461,22 @@ async function requestAccess() {
     return;
   }
 
+  const relationship = document
+    .getElementById("declaredRelationship")
+    .value;
+
+  const allowedRelationships = [
+    "EXISTING_MEMBER",
+    "VISITOR",
+    "UNSURE",
+    "OTHER"
+  ];
+
+  if (!allowedRelationships.includes(relationship)) {
+    setStatus("Please select your relationship with the church.");
+    return;
+  }
+
   requestAccessButton.disabled = true;
   loginButton.disabled = true;
 
@@ -437,7 +486,8 @@ async function requestAccess() {
 
     const result = await apiRequest({
       action: "request_access",
-      initData: telegram.initData
+      initData: telegram.initData,
+      declaredRelationship: relationship
     });
 
     if (result.status === "PENDING") {
@@ -446,6 +496,10 @@ async function requestAccess() {
         "Access request submitted successfully.\n\n" +
         "Your request is awaiting administrator approval."
       );
+
+      document
+        .getElementById("accessRequestSection")
+        .classList.add("hidden");
 
     } else if (result.status === "ALREADY_ACTIVE") {
 
@@ -459,9 +513,7 @@ async function requestAccess() {
 
     } else {
 
-      setStatus(
-        result.message || "Request processed."
-      );
+      setStatus(result.message || "Request processed.");
     }
 
   } catch (error) {
