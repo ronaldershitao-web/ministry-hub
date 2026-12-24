@@ -4,18 +4,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172b4d">
   <title>Ministry Hub</title>
 
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      padding: 24px;
+      padding: 0;
       font-family: Arial, sans-serif;
       background: #f4f5f7;
       color: #202124;
     }
+
+    /* =====================================
+       LOGIN AND ACCESS REQUEST PAGE
+    ===================================== */
 
     .container {
       max-width: 480px;
@@ -37,7 +46,6 @@
     }
 
     button {
-      width: 100%;
       padding: 14px;
       margin-top: 16px;
       border: none;
@@ -50,147 +58,498 @@
 
     button:disabled {
       opacity: 0.5;
+      cursor: not-allowed;
     }
 
-    
-    .home-container {
-      max-width: 600px;
-      margin: 30px auto;
-      padding: 24px;
+    select {
+      width: 100%;
+      padding: 14px;
+      margin-top: 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 9px;
       background: white;
-      border-radius: 16px;
-    }
-
-    .profile-card {
-      padding: 18px;
-      background: #f1f3f4;
-      border-radius: 12px;
-      margin: 20px 0;
-      text-align: left;
-    }
-
-    .module-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin-top: 20px;
-    }
-
-    .module-card {
-      padding: 18px;
-      background: #f8f9fa;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
-      text-align: left;
-    }
-
-    .module-card h3 {
-      margin: 0 0 8px;
-      font-size: 16px;
-    }
-
-    .module-card p {
-      margin: 0;
-      color: #5f6368;
-      font-size: 13px;
-      line-height: 1.5;
-    }
-
-    .module-card.disabled {
-      opacity: 0.55;
+      font-size: 15px;
     }
 
     .hidden {
       display: none !important;
     }
 
-    @media (max-width: 420px) {
-      body {
-        padding: 14px;
+    /* =====================================
+       MINISTRY HUB APPLICATION SHELL
+    ===================================== */
+
+    .home-container {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+      background: #f4f5f7;
+    }
+
+    /* Sidebar */
+
+    .sidebar {
+      width: 250px;
+      flex-shrink: 0;
+      min-height: 100vh;
+      background: #172b4d;
+      color: white;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-brand {
+      font-size: 20px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      margin-bottom: 32px;
+      padding: 0 10px;
+    }
+
+    .sidebar-section-label {
+      padding: 0 10px;
+      margin: 12px 0 8px;
+      color: #aabbd1;
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sidebar-nav button {
+      width: 100%;
+      margin: 0;
+      padding: 13px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      background: transparent;
+      color: white;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .sidebar-nav button:hover {
+      background: #223d62;
+    }
+
+    .sidebar-nav button.active {
+      background: #29476f;
+      font-weight: bold;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 16px 10px 0;
+      border-top: 1px solid #38506f;
+      color: #aabbd1;
+      font-size: 12px;
+    }
+
+    /* Main workspace */
+
+    .workspace {
+      flex: 1;
+      min-width: 0;
+      padding: 24px;
+    }
+
+    .workspace-header {
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .workspace-brand {
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .workspace-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logout-button {
+      width: auto;
+      margin: 0;
+      padding: 10px 16px;
+      background: #e9edf2;
+      color: #26364a;
+      font-size: 13px;
+    }
+
+    /* Profile */
+
+    .profile-card {
+      padding: 18px;
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      margin-bottom: 24px;
+    }
+
+    .profile-card h3 {
+      margin-top: 0;
+      margin-bottom: 10px;
+    }
+
+    .profile-card p {
+      margin: 6px 0;
+      color: #5f6368;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    /* Module workspace */
+
+    .workspace-content {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 24px;
+      min-height: 400px;
+    }
+
+    .workspace-content h2 {
+      margin-top: 0;
+      font-size: 22px;
+    }
+
+    .module-description {
+      color: #5f6368;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .module-placeholder {
+      margin-top: 24px;
+      padding: 20px;
+      background: #f8f9fa;
+      border: 1px dashed #d1d5db;
+      border-radius: 10px;
+      color: #5f6368;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* Mobile navigation */
+
+    .sidebar-toggle {
+      display: none;
+      width: auto;
+      margin: 0;
+      padding: 10px 14px;
+      background: #172b4d;
+      color: white;
+      font-size: 20px;
+    }
+
+    .sidebar-close {
+      display: none;
+      width: auto;
+      margin: 0;
+      padding: 8px 12px;
+      background: #29476f;
+      color: white;
+    }
+
+    .sidebar-overlay {
+      display: none;
+    }
+
+    /* =====================================
+       RESPONSIVE DESIGN
+    ===================================== */
+
+    @media (max-width: 700px) {
+
+      .container {
+        margin: 24px 14px;
+        padding: 22px;
       }
 
-      .module-grid {
-        grid-template-columns: 1fr;
+      .home-container {
+        display: block;
+      }
+
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 1001;
+        width: 270px;
+        min-height: 100%;
+        height: 100%;
+        overflow-y: auto;
+        transform: translateX(-100%);
+        transition: transform 0.25s ease;
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .sidebar-overlay.open {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 1000;
+      }
+
+      .sidebar-toggle {
+        display: block;
+      }
+
+      .sidebar-close {
+        display: block;
+        align-self: flex-end;
+        margin-bottom: 18px;
+      }
+
+      .workspace {
+        padding: 16px;
+      }
+
+      .workspace-header {
+        margin-bottom: 18px;
+      }
+
+      .workspace-content {
+        padding: 18px;
+        min-height: 350px;
+      }
+
+      .workspace-content h2 {
+        font-size: 20px;
       }
     }
 
-    select {
-  width: 100%;
-  padding: 14px;
-  margin-top: 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 9px;
-  background: white;
-  font-size: 15px;
-}
+    @media (max-width: 360px) {
+      .workspace {
+        padding: 12px;
+      }
+
+      .profile-card,
+      .workspace-content {
+        padding: 14px;
+      }
+
+      .workspace-brand {
+        font-size: 15px;
+      }
+    }
 
   </style>
 </head>
 
 <body>
 
+  <!-- =====================================
+       LOGIN PAGE
+  ====================================== -->
+
   <main class="container">
+
     <h1>Ministry Hub</h1>
     <p>Secure Ministry Workspace</p>
 
-    <div id="status">Checking Telegram connection...</div>
+    <div id="status">
+      Checking Telegram connection...
+    </div>
 
-    <button id="loginButton" onclick="login()" disabled>
+    <button
+      id="loginButton"
+      onclick="login()"
+      disabled>
       Authenticate with Telegram
     </button>
 
-   <div id="accessRequestSection" class="hidden">
+    <div id="accessRequestSection" class="hidden">
 
-  <h3>Request Ministry Hub Access</h3>
+      <h3>Request Ministry Hub Access</h3>
 
-  <p>Please indicate your relationship with the church.</p>
+      <p>Please indicate your relationship with the church.</p>
 
-  <select id="declaredRelationship">
-    <option value="">Select your relationship</option>
-    <option value="EXISTING_MEMBER">Existing church member</option>
-    <option value="VISITOR">Visitor / exploring the church</option>
-    <option value="UNSURE">Unsure / need assistance</option>
-    <option value="OTHER">Other</option>
-  </select>
+      <select id="declaredRelationship">
 
-  <button id="requestAccessButton"
-          onclick="requestAccess()"
-          disabled>
-    Submit Access Request
-  </button>
+        <option value="">
+          Select your relationship
+        </option>
 
-</div>
+        <option value="EXISTING_MEMBER">
+          Existing church member
+        </option>
 
-    <button id="logoutButton" onclick="logout()" hidden>
+        <option value="VISITOR">
+          Visitor / exploring the church
+        </option>
+
+        <option value="UNSURE">
+          Unsure / need assistance
+        </option>
+
+        <option value="OTHER">
+          Other
+        </option>
+
+      </select>
+
+      <button
+        id="requestAccessButton"
+        onclick="requestAccess()"
+        disabled>
+        Submit Access Request
+      </button>
+
+    </div>
+
+    <button
+      id="logoutButton"
+      onclick="logout()"
+      hidden>
       Logout
     </button>
+
   </main>
 
-  
+
+  <!-- =====================================
+       AUTHENTICATED MINISTRY HUB
+  ====================================== -->
+
   <main id="homePage" class="home-container hidden">
 
-    <h1>Ministry Hub</h1>
-    <p>Secure Ministry Workspace</p>
+    <!-- Mobile overlay -->
 
-    <div class="profile-card">
-      <h3 id="profileName">Loading...</h3>
-      <p id="profileRole"></p>
-      <p id="profileUserId"></p>
-      <p id="profilePermissionCount"></p>
+    <div
+      id="sidebarOverlay"
+      class="sidebar-overlay"
+      onclick="closeSidebar()">
     </div>
 
-    <h2>Your Workspace</h2>
 
-    <div id="moduleGrid" class="module-grid">
+    <!-- Sidebar -->
 
-    </div>
+    <aside id="sidebar" class="sidebar">
 
-    <button id="homeLogoutButton" onclick="logout()">
-      Logout
-    </button>
+      <button
+        class="sidebar-close"
+        onclick="closeSidebar()">
+        Close
+      </button>
+
+      <div class="sidebar-brand">
+        MINISTRY HUB
+      </div>
+
+      <div class="sidebar-section-label">
+        Workspace
+      </div>
+
+      <nav
+        id="sidebarNav"
+        class="sidebar-nav">
+      </nav>
+
+      <div class="sidebar-footer">
+        Secure Ministry Workspace
+      </div>
+
+    </aside>
+
+
+    <!-- Main workspace -->
+
+    <section class="workspace">
+
+      <header class="workspace-header">
+
+        <div class="workspace-header-actions">
+
+          <button
+            id="sidebarToggle"
+            class="sidebar-toggle"
+            onclick="toggleSidebar()">
+            ☰
+          </button>
+
+          <div class="workspace-brand">
+            Ministry Hub
+          </div>
+
+        </div>
+
+        <button
+          class="logout-button"
+          onclick="logout()">
+          Logout
+        </button>
+
+      </header>
+
+
+      <!-- User profile -->
+
+      <div class="profile-card">
+
+        <h3 id="profileName">
+          Loading...
+        </h3>
+
+        <p id="profileRole"></p>
+
+        <p id="profileUserId"></p>
+
+        <p id="profilePermissionCount"></p>
+
+      </div>
+
+
+      <!-- Selected module -->
+
+      <div class="workspace-content">
+
+        <h2 id="moduleTitle">
+          Welcome to Ministry Hub
+        </h2>
+
+        <p
+          id="moduleDescription"
+          class="module-description">
+          Select a module from the navigation menu.
+        </p>
+
+        <div
+          id="moduleGrid"
+          class="module-placeholder">
+          Your workspace is ready.
+        </div>
+
+      </div>
+
+    </section>
 
   </main>
 
+
+  <!-- =====================================
+       APPLICATION JAVASCRIPT
+  ====================================== -->
 
   <script>
 
@@ -205,34 +564,59 @@
     let verificationInProgress = false;
     let telegramReady = false;
 
-    const statusBox = document.getElementById("status");
-    const homePage = document.getElementById("homePage");
-const loginPage = document.querySelector(".container");
-    const loginButton = document.getElementById("loginButton");
-    const logoutButton = document.getElementById("logoutButton");
+    const statusBox =
+      document.getElementById("status");
+
+    const homePage =
+      document.getElementById("homePage");
+
+    const loginPage =
+      document.querySelector(".container");
+
+    const loginButton =
+      document.getElementById("loginButton");
+
+    const logoutButton =
+      document.getElementById("logoutButton");
+
     const requestAccessButton =
-  document.getElementById("requestAccessButton");
+      document.getElementById("requestAccessButton");
+
+
+    /* =====================================
+       STATUS
+    ====================================== */
 
     function setStatus(message) {
       statusBox.textContent = message;
     }
 
+
+    /* =====================================
+       TELEGRAM INITIALISATION
+    ====================================== */
+
     function initialise() {
 
       if (!telegram) {
+
         setStatus(
-          "Telegram SDK unavailable.\nPlease launch through Telegram."
+          "Telegram SDK unavailable.\n" +
+          "Please launch through Telegram."
         );
+
         return;
       }
 
       telegram.ready();
 
       if (!telegram.initData) {
+
         setStatus(
           "Telegram authentication data missing.\n" +
           "Please launch through your Telegram Main Mini App."
         );
+
         return;
       }
 
@@ -246,41 +630,60 @@ const loginPage = document.querySelector(".container");
 
       loginButton.disabled = false;
 
-document
-  .getElementById("accessRequestSection")
-  .classList.remove("hidden");
+      document
+        .getElementById("accessRequestSection")
+        .classList.remove("hidden");
 
-requestAccessButton.disabled = false;
+      requestAccessButton.disabled = false;
     }
+
+
+    /* =====================================
+       API REQUEST
+    ====================================== */
 
     async function apiRequest(payload) {
 
       const response = await fetch(BACKEND_URL, {
+
         method: "POST",
+
         headers: {
           "Content-Type": "text/plain;charset=utf-8"
         },
+
         cache: "no-store",
+
         body: JSON.stringify(payload)
+
       });
 
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-  const error = new Error(
-    result.message ||
-    result.error ||
-    "Request unsuccessful."
-  );
 
-  error.backendRejected = response.ok && !result.success;
-  error.backendStatus = result.status || null;
+        const error = new Error(
+          result.message ||
+          result.error ||
+          "Request unsuccessful."
+        );
 
-  throw error;
-}
+        error.backendRejected =
+          response.ok && !result.success;
+
+        error.backendStatus =
+          result.status || null;
+
+        throw error;
+      }
 
       return result;
     }
+
+
+    /* =====================================
+       SESSION MANAGEMENT
+    ====================================== */
 
     function clearLocalSession() {
 
@@ -289,16 +692,24 @@ requestAccessButton.disabled = false;
       verificationInProgress = false;
 
       if (expiryTimer) {
+
         clearTimeout(expiryTimer);
         expiryTimer = null;
       }
 
       logoutButton.hidden = true;
+
       loginButton.hidden = false;
+
       loginButton.disabled = !telegramReady;
-            homePage.classList.add("hidden");
+
+      homePage.classList.add("hidden");
+
       loginPage.classList.remove("hidden");
+
+      closeSidebar();
     }
+
 
     function scheduleExpiryVerification() {
 
@@ -320,107 +731,311 @@ requestAccessButton.disabled = false;
       }, delay);
     }
 
-    
-function renderHomePage(data) {
 
-  if (
-    !data ||
-    data.authenticated !== true ||
-    !data.profile ||
-    !Array.isArray(data.permissions)
-  ) {
-    throw new Error("Invalid Home Page response.");
-  }
+    /* =====================================
+       SIDEBAR NAVIGATION
+    ====================================== */
 
-  const profile = data.profile;
-  const permissions = data.permissions;
+    const MODULES = [
 
-  document.getElementById("profileName").textContent =
-    profile.displayName || "Ministry Hub User";
+      {
+        id: "workflow",
+        title: "Workflow & IAM",
+        description:
+          "Manage system access, roles, permissions and delegations.",
+        ownerOnly: true
+      },
 
-  document.getElementById("profileRole").textContent =
-    "System Role: " + (profile.role || "Not assigned");
+      {
+        id: "people",
+        title: "People",
+        description:
+          "People registry and individual profiles.",
+        ownerOnly: true
+      },
 
-  document.getElementById("profileUserId").textContent =
-    "User ID: " + (profile.userId || "Unavailable");
+      {
+        id: "pastoral-care",
+        title: "Pastoral Care",
+        description:
+          "Pastoral care cases, follow-ups and care workflows.",
+        ownerOnly: true
+      },
 
-  const isOwner = permissions.includes("*");
+      {
+        id: "organisation",
+        title: "Organisation",
+        description:
+          "Organisational assignments, ministry areas, clusters and cells.",
+        permission: "org.assignments.view"
+      },
 
-  document.getElementById("profilePermissionCount").textContent =
-    isOwner
-      ? "System permissions: Owner authority"
-      : "Effective permissions: " + permissions.length;
+      {
+        id: "programmes",
+        title: "Programmes",
+        description:
+          "Ministry programmes, activities and participation.",
+        ownerOnly: true
+      },
 
-  const grid = document.getElementById("moduleGrid");
-  grid.replaceChildren();
+      {
+        id: "settings",
+        title: "Settings",
+        description:
+          "Ministry Hub configuration and account settings.",
+        ownerOnly: true
+      }
 
-  function addModule(title, description) {
-
-    const card = document.createElement("div");
-    card.className = "module-card";
-
-    const heading = document.createElement("h3");
-    heading.textContent = title;
-
-    const detail = document.createElement("p");
-    detail.textContent = description;
-
-    card.appendChild(heading);
-    card.appendChild(detail);
-
-    grid.appendChild(card);
-  }
-
-  function hasPermission(permission) {
-    return isOwner || permissions.includes(permission);
-  }
-
-  if (hasPermission("org.assignments.view")) {
-    addModule(
-      "Assignment Governance",
-      "View organisational assignments, roles and responsibilities."
-    );
-  }
-
-  if (grid.children.length === 0) {
-
-    const empty = document.createElement("p");
-
-    empty.textContent =
-      "Your account is authenticated, but no workspace modules " +
-      "are currently available to your account.";
-
-    grid.appendChild(empty);
-  }
-
-  loginPage.classList.add("hidden");
-  homePage.classList.remove("hidden");
-}
+    ];
 
 
-async function loadHomePage() {
+    let currentPermissions = [];
+    let currentModuleId = null;
 
-  setStatus("Loading your ministry workspace...");
 
-  const result = await apiRequest({
-    action: "home",
-    sessionToken: sessionToken
-  });
+    function isOwner() {
 
-  renderHomePage(result);
-}
+      return currentPermissions.includes("*");
+    }
 
+
+    function canViewModule(module) {
+
+      if (isOwner()) {
+        return true;
+      }
+
+      if (module.ownerOnly) {
+        return false;
+      }
+
+      if (
+        module.permission &&
+        currentPermissions.includes(module.permission)
+      ) {
+        return true;
+      }
+
+      return false;
+    }
+
+
+    function renderSidebar() {
+
+      const nav =
+        document.getElementById("sidebarNav");
+
+      nav.replaceChildren();
+
+      const availableModules =
+        MODULES.filter(canViewModule);
+
+      if (availableModules.length === 0) {
+
+        const message =
+          document.createElement("p");
+
+        message.textContent =
+          "No modules are currently available.";
+
+        message.style.padding = "10px";
+        message.style.fontSize = "13px";
+
+        nav.appendChild(message);
+
+        return;
+      }
+
+      availableModules.forEach(module => {
+
+        const button =
+          document.createElement("button");
+
+        button.type = "button";
+
+        button.textContent = module.title;
+
+        button.dataset.moduleId = module.id;
+
+        if (module.id === currentModuleId) {
+          button.classList.add("active");
+        }
+
+        button.addEventListener("click", () => {
+          openModule(module.id);
+        });
+
+        nav.appendChild(button);
+
+      });
+    }
+
+
+    function openModule(moduleId) {
+
+      const module =
+        MODULES.find(item => item.id === moduleId);
+
+      if (!module || !canViewModule(module)) {
+
+        setStatus(
+          "You are not authorised to access this module."
+        );
+
+        return;
+      }
+
+      currentModuleId = moduleId;
+
+      document.getElementById("moduleTitle").textContent =
+        module.title;
+
+      document.getElementById("moduleDescription").textContent =
+        module.description;
+
+      const content =
+        document.getElementById("moduleGrid");
+
+      content.textContent =
+        "The " + module.title +
+        " workspace has not yet been implemented.";
+
+      renderSidebar();
+
+      closeSidebar();
+    }
+
+
+    function toggleSidebar() {
+
+      document
+        .getElementById("sidebar")
+        .classList.toggle("open");
+
+      document
+        .getElementById("sidebarOverlay")
+        .classList.toggle("open");
+    }
+
+
+    function closeSidebar() {
+
+      document
+        .getElementById("sidebar")
+        .classList.remove("open");
+
+      document
+        .getElementById("sidebarOverlay")
+        .classList.remove("open");
+    }
+
+
+    /* =====================================
+       POST-AUTHENTICATION HOME PAGE
+    ====================================== */
+
+    function renderHomePage(data) {
+
+      if (
+        !data ||
+        data.authenticated !== true ||
+        !data.profile ||
+        !Array.isArray(data.permissions)
+      ) {
+
+        throw new Error(
+          "Invalid Home Page response."
+        );
+      }
+
+      const profile = data.profile;
+
+      currentPermissions = data.permissions;
+
+      document.getElementById("profileName").textContent =
+        profile.displayName || "Ministry Hub User";
+
+      document.getElementById("profileRole").textContent =
+        "System Role: " + (profile.role || "Not assigned");
+
+      document.getElementById("profileUserId").textContent =
+        "User ID: " + (profile.userId || "Unavailable");
+
+      document.getElementById("profilePermissionCount").textContent =
+        isOwner()
+          ? "System permissions: Owner authority"
+          : "Effective permissions: " +
+            currentPermissions.length;
+
+      currentModuleId = null;
+
+      renderSidebar();
+
+      const availableModules =
+        MODULES.filter(canViewModule);
+
+      if (availableModules.length > 0) {
+
+        openModule(availableModules[0].id);
+
+      } else {
+
+        document.getElementById("moduleTitle").textContent =
+          "Workspace unavailable";
+
+        document.getElementById("moduleDescription").textContent =
+          "Your account is authenticated.";
+
+        document.getElementById("moduleGrid").textContent =
+          "No workspace modules are currently available to your account.";
+      }
+
+      loginPage.classList.add("hidden");
+
+      homePage.classList.remove("hidden");
+    }
+
+
+    /* =====================================
+       LOAD HOME PAGE
+    ====================================== */
+
+    async function loadHomePage() {
+
+      setStatus(
+        "Loading your ministry workspace..."
+      );
+
+      const result = await apiRequest({
+
+        action: "home",
+        sessionToken: sessionToken
+
+      });
+
+      renderHomePage(result);
+    }
+
+
+    /* =====================================
+       LOGIN
+    ====================================== */
 
     async function login() {
 
       loginButton.disabled = true;
-      setStatus("Verifying Telegram identity...");
+
+      setStatus(
+        "Verifying Telegram identity..."
+      );
 
       try {
 
         const result = await apiRequest({
+
           action: "login",
           initData: telegram.initData
+
         });
 
         if (
@@ -428,7 +1043,10 @@ async function loadHomePage() {
           !Number.isFinite(Number(result.expiresIn)) ||
           Number(result.expiresIn) <= 0
         ) {
-          throw new Error("Invalid session response.");
+
+          throw new Error(
+            "Invalid session response."
+          );
         }
 
         sessionToken = result.sessionToken;
@@ -436,7 +1054,8 @@ async function loadHomePage() {
         sessionExpiryTime =
           Date.now() + Number(result.expiresIn) * 1000;
 
-                loginButton.hidden = true;
+        loginButton.hidden = true;
+
         logoutButton.hidden = false;
 
         await loadHomePage();
@@ -454,101 +1073,130 @@ async function loadHomePage() {
       }
     }
 
-async function requestAccess() {
 
-  if (!telegramReady || !telegram?.initData) {
-    setStatus("Telegram authentication data is unavailable.");
-    return;
-  }
+    /* =====================================
+       ACCESS REQUEST
+    ====================================== */
 
-  const relationship = document
-    .getElementById("declaredRelationship")
-    .value;
+    async function requestAccess() {
 
-  const allowedRelationships = [
-    "EXISTING_MEMBER",
-    "VISITOR",
-    "UNSURE",
-    "OTHER"
-  ];
+      if (!telegramReady || !telegram?.initData) {
 
-  if (!allowedRelationships.includes(relationship)) {
-    setStatus("Please select your relationship with the church.");
-    return;
-  }
+        setStatus(
+          "Telegram authentication data is unavailable."
+        );
 
-  requestAccessButton.disabled = true;
-  loginButton.disabled = true;
+        return;
+      }
 
-  setStatus("Verifying Telegram identity and submitting request...");
+      const relationship = document
+        .getElementById("declaredRelationship")
+        .value;
 
-  try {
+      const allowedRelationships = [
 
-    const result = await apiRequest({
-      action: "request_access",
-      initData: telegram.initData,
-      declaredRelationship: relationship
-    });
+        "EXISTING_MEMBER",
+        "VISITOR",
+        "UNSURE",
+        "OTHER"
 
-    if (result.status === "PENDING") {
+      ];
 
-      setStatus(
-        "Access request submitted successfully.\n\n" +
-        "Your request is awaiting administrator approval."
-      );
+      if (!allowedRelationships.includes(relationship)) {
 
-      document
-        .getElementById("accessRequestSection")
-        .classList.add("hidden");
+        setStatus(
+          "Please select your relationship with the church."
+        );
 
-    } else if (result.status === "ALREADY_ACTIVE") {
+        return;
+      }
+
+      requestAccessButton.disabled = true;
+
+      loginButton.disabled = true;
 
       setStatus(
-        "Your account is already active.\n\n" +
-        "Please authenticate with Telegram."
+        "Verifying Telegram identity and submitting request..."
       );
 
-      requestAccessButton.hidden = true;
-      loginButton.disabled = false;
+      try {
 
-    } else {
+        const result = await apiRequest({
 
-      setStatus(result.message || "Request processed.");
+          action: "request_access",
+          initData: telegram.initData,
+          declaredRelationship: relationship
+
+        });
+
+        if (result.status === "PENDING") {
+
+          setStatus(
+            "Access request submitted successfully.\n\n" +
+            "Your request is awaiting administrator approval."
+          );
+
+          document
+            .getElementById("accessRequestSection")
+            .classList.add("hidden");
+
+        } else if (result.status === "ALREADY_ACTIVE") {
+
+          setStatus(
+            "Your account is already active.\n\n" +
+            "Please authenticate with Telegram."
+          );
+
+          requestAccessButton.hidden = true;
+
+          loginButton.disabled = false;
+
+        } else {
+
+          setStatus(
+            result.message || "Request processed."
+          );
+        }
+
+      } catch (error) {
+
+        const status = error.backendStatus;
+
+        if (status === "MANUAL_REVIEW") {
+
+          setStatus(
+            "Your request requires administrator review.\n\n" +
+            error.message
+          );
+
+        } else if (status === "ACCOUNT_REVIEW_REQUIRED") {
+
+          setStatus(
+            "Your existing account requires administrator review.\n\n" +
+            error.message
+          );
+
+        } else {
+
+          setStatus(
+            "Unable to submit your access request.\n\n" +
+            error.message
+          );
+        }
+
+      } finally {
+
+        requestAccessButton.disabled = false;
+
+        loginButton.disabled = false;
+      }
     }
 
-  } catch (error) {
 
-    const status = error.backendStatus;
+    /* =====================================
+       SESSION VERIFICATION
+    ====================================== */
 
-    if (status === "MANUAL_REVIEW") {
-
-      setStatus(
-        "Your request requires administrator review.\n\n" +
-        error.message
-      );
-
-    } else if (status === "ACCOUNT_REVIEW_REQUIRED") {
-
-      setStatus(
-        "Your existing account requires administrator review.\n\n" +
-        error.message
-      );
-
-    } else {
-
-      setStatus(
-        "Unable to submit your access request.\n\n" +
-        error.message
-      );
-    }
-
-  } finally {
-
-    requestAccessButton.disabled = false;
-    loginButton.disabled = false;
-  }
-}
-    
     async function verifySession() {
 
       if (!sessionToken || verificationInProgress) {
@@ -562,8 +1210,10 @@ async function requestAccess() {
       try {
 
         await apiRequest({
+
           action: "verify",
           sessionToken: tokenBeingVerified
+
         });
 
         if (sessionToken !== tokenBeingVerified) {
@@ -572,7 +1222,9 @@ async function requestAccess() {
 
         const remaining = Math.max(
           0,
-          Math.ceil((sessionExpiryTime - Date.now()) / 1000)
+          Math.ceil(
+            (sessionExpiryTime - Date.now()) / 1000
+          )
         );
 
         if (remaining > 0) {
@@ -587,8 +1239,6 @@ async function requestAccess() {
 
         } else {
 
-          // Backend accepted the session after the expected
-          // local expiry. Retry verification shortly.
           setStatus(
             "Session expiry reached.\n" +
             "Checking with the server again..."
@@ -633,6 +1283,11 @@ async function requestAccess() {
       }
     }
 
+
+    /* =====================================
+       LOGOUT
+    ====================================== */
+
     async function logout() {
 
       const token = sessionToken;
@@ -644,13 +1299,18 @@ async function requestAccess() {
       try {
 
         if (token) {
+
           await apiRequest({
+
             action: "logout",
             sessionToken: token
+
           });
         }
 
-        setStatus("You have logged out successfully.");
+        setStatus(
+          "You have logged out successfully."
+        );
 
       } catch (error) {
 
@@ -661,16 +1321,25 @@ async function requestAccess() {
       }
     }
 
-    // Check the server whenever the Mini App becomes visible again.
-    document.addEventListener("visibilitychange", () => {
 
-      if (
-        document.visibilityState === "visible" &&
-        sessionToken
-      ) {
-        verifySession();
+    /* =====================================
+       VISIBILITY AND FOCUS CHECKS
+    ====================================== */
+
+    document.addEventListener(
+      "visibilitychange",
+      () => {
+
+        if (
+          document.visibilityState === "visible" &&
+          sessionToken
+        ) {
+
+          verifySession();
+        }
       }
-    });
+    );
+
 
     window.addEventListener("focus", () => {
 
@@ -678,6 +1347,11 @@ async function requestAccess() {
         verifySession();
       }
     });
+
+
+    /* =====================================
+       START APPLICATION
+    ====================================== */
 
     initialise();
 
