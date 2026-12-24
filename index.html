@@ -1134,66 +1134,164 @@ textarea:focus {
        POST-AUTHENTICATION HOME PAGE
     ====================================== */
 
-    function renderHomePage(data) {
+   
+/* =========================================
+   WORKSPACE NAVIGATION
+========================================= */
 
-      if (
-        !data ||
-        data.authenticated !== true ||
-        !data.profile ||
-        !Array.isArray(data.permissions)
-      ) {
+function closeSidebar() {
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("sidebarOverlay").classList.remove("open");
+}
 
-        throw new Error(
-          "Invalid Home Page response."
-        );
-      }
+function toggleSidebar() {
+  document.getElementById("sidebar").classList.toggle("open");
+  document.getElementById("sidebarOverlay").classList.toggle("open");
+}
 
-      const profile = data.profile;
+function openWorkspacePage(pageKey, title, description) {
 
-      currentPermissions = data.permissions;
+  document.querySelectorAll(".sidebar-link").forEach(link => {
+    link.classList.toggle(
+      "active",
+      link.dataset.page === pageKey
+    );
+  });
 
-      document.getElementById("profileName").textContent =
-        profile.displayName || "Ministry Hub User";
+  document.getElementById("breadcrumb").textContent = "Workspace";
+  document.getElementById("pageTitle").textContent = title;
 
-      document.getElementById("profileRole").textContent =
-        "System Role: " + (profile.role || "Not assigned");
+  const content = document.getElementById("moduleContent");
+  content.replaceChildren();
 
-      document.getElementById("profileUserId").textContent =
-        "User ID: " + (profile.userId || "Unavailable");
+  const heading = document.createElement("h2");
+  heading.textContent = title;
 
-      document.getElementById("profilePermissionCount").textContent =
-        isOwner()
-          ? "System permissions: Owner authority"
-          : "Effective permissions: " +
-            currentPermissions.length;
+  const detail = document.createElement("p");
+  detail.textContent = description;
 
-      currentModuleId = null;
+  content.appendChild(heading);
+  content.appendChild(detail);
 
-      renderSidebar();
+  closeSidebar();
+}
 
-      const availableModules =
-        MODULES.filter(canViewModule);
 
-      if (availableModules.length > 0) {
+/* =========================================
+   HOME PAGE RENDERING
+========================================= */
 
-        openModule(availableModules[0].id);
+function renderHomePage(data) {
 
-      } else {
+  if (
+    !data ||
+    data.authenticated !== true ||
+    !data.profile ||
+    !Array.isArray(data.permissions)
+  ) {
+    throw new Error("Invalid Home Page response.");
+  }
 
-        document.getElementById("moduleTitle").textContent =
-          "Workspace unavailable";
+  const profile = data.profile;
+  const permissions = data.permissions;
+  const isOwner = permissions.includes("*");
 
-        document.getElementById("moduleDescription").textContent =
-          "Your account is authenticated.";
+  function hasPermission(permission) {
+    return isOwner || permissions.includes(permission);
+  }
 
-        document.getElementById("moduleGrid").textContent =
-          "No workspace modules are currently available to your account.";
-      }
+  const displayName =
+    profile.displayName || "Ministry Hub User";
 
-      loginPage.classList.add("hidden");
+  const role =
+    profile.role || "Not assigned";
 
-      homePage.classList.remove("hidden");
-    }
+  /* PROFILE INFORMATION */
+
+  document.getElementById("profileName").textContent =
+    displayName;
+
+  document.getElementById("profileRole").textContent =
+    "System Role: " + role;
+
+  document.getElementById("profileUserId").textContent =
+    "User ID: " + (profile.userId || "Unavailable");
+
+  document.getElementById("profilePermissionCount").textContent =
+    isOwner
+      ? "System permissions: Owner authority"
+      : "Effective permissions: " + permissions.length;
+
+  /* SIDEBAR USER INFORMATION */
+
+  document.getElementById("sidebarUserName").textContent =
+    displayName;
+
+  document.getElementById("sidebarUserRole").textContent =
+    role;
+
+  document.getElementById("headerDisplayName").textContent =
+    displayName;
+
+  document.getElementById("sidebarAvatar").textContent =
+    displayName.trim().charAt(0).toUpperCase() || "U";
+
+  /* BUILD NAVIGATION */
+
+  const navigation = document.getElementById("sidebarNav");
+  navigation.replaceChildren();
+
+  function addNavigationItem(pageKey, title, description) {
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.className = "sidebar-link";
+    button.dataset.page = pageKey;
+    button.textContent = title;
+
+    button.addEventListener("click", () => {
+      openWorkspacePage(pageKey, title, description);
+    });
+
+    navigation.appendChild(button);
+  }
+
+  addNavigationItem(
+    "workspace",
+    "Workspace",
+    "Your Ministry Hub workspace is ready."
+  );
+
+  if (hasPermission("org.assignments.view")) {
+
+    addNavigationItem(
+      "assignments",
+      "Assignment Governance",
+      "This area will provide access to organisational assignments, roles and responsibilities."
+    );
+
+  }
+
+  /* INITIAL PAGE */
+
+  openWorkspacePage(
+    "workspace",
+    "Welcome",
+    "Your Ministry Hub workspace is ready."
+  );
+
+  document.getElementById("welcomeHeading").textContent =
+    "Welcome, " + displayName;
+
+  /* SHOW AUTHENTICATED WORKSPACE */
+
+  loginPage.classList.add("hidden");
+  homePage.classList.remove("hidden");
+
+  closeSidebar();
+}
+
 
 
     /* =====================================
